@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String             @id @default(uuid())
+  email         String             @unique
+  name          String?
+  passwordHash  String?
+  role          Role               @default(USER)
+  organizations OrganizationUser[]
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  Notification  Notification[]
+}
+
+model Organization {
+  id                 String               @id @default(uuid())
+  name               String
+  stripeId           String?              @unique
+  plan               Plan                 @default(FREE)
+  users              OrganizationUser[]
+  accounts           SocialAccount[]
+  posts              Post[]
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  MediaAsset         MediaAsset[]
+  Notification       Notification[]
+  AnalyticsReport    AnalyticsReport[]
+  AutomationWorkflow AutomationWorkflow[]
+  AiPromptTemplate   AiPromptTemplate[]
+}
+
+model OrganizationUser {
+  id             String       @id @default(uuid())
+  userId         String
+  organizationId String
+  role           OrgRole      @default(MEMBER)
+  user           User         @relation(fields: [userId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([userId, organizationId])
+}
+
+model SocialAccount {
+  id             String       @id @default(uuid())
+  organizationId String
+  platform       Platform
+  platformUserId String
+  accessToken    String
+  refreshToken   String?
+  tokenExpiresAt DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  posts          Post[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([platform, platformUserId])
+}
+
+model Post {
+  id             String        @id @default(uuid())
+  organizationId String
+  accountId      String
+  content        String
+  mediaUrls      String[]
+  scheduledFor   DateTime?
+  status         PostStatus    @default(DRAFT)
+  platformId     String?
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  account        SocialAccount @relation(fields: [accountId], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum OrgRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum Platform {
+  FACEBOOK
+  INSTAGRAM
+  LINKEDIN
+  TWITTER
+  TIKTOK
+  YOUTUBE
+}
+
+enum Plan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum PostStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  FAILED
+}
+
+model MediaAsset {
+  id             String       @id @default(uuid())
+  organizationId String
+  url            String
+  fileType       String
+  size           Int
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Notification {
+  id             String       @id @default(uuid())
+  userId         String
+  organizationId String
+  title          String
+  message        String
+  isRead         Boolean      @default(false)
+  user           User         @relation(fields: [userId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime     @default(now())
+}
+
+model AnalyticsReport {
+  id              String       @id @default(uuid())
+  organizationId  String
+  reportDate      DateTime
+  totalFollowers  Int
+  totalEngagement Int
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  createdAt       DateTime     @default(now())
+}
+
+model AutomationWorkflow {
+  id             String       @id @default(uuid())
+  organizationId String
+  name           String
+  triggerType    String
+  actionType     String
+  isActive       Boolean      @default(true)
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model AiPromptTemplate {
+  id             String       @id @default(uuid())
+  organizationId String
+  name           String
+  prompt         String
+  tone           String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
